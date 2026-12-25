@@ -133,7 +133,10 @@ parameters:
         # ReportGenerator keeps a nullable form factory for its lazy build flow
         -
             identifier: symplify.noNullableServiceInConstructor
-            path: app/bundles/ReportBundle/Generator/ReportGenerator.php
+            paths:
+                - app/bundles/ReportBundle/Generator/ReportGenerator.php
+                # the builder is a plugin and may be missing
+                - app/bundles/McpBundle/Tools/LayoutTools.php
         # the concrete Config Loader and Messenger TransportFactory are the ones wired as services, no interface alias exists
         -
             identifier: symplify.preferInterfaceInConstructor
@@ -299,6 +302,11 @@ parameters:
             paths:
                 - app/bundles/LeadBundle/Event/LeadListFilteringEvent.php
                 - app/bundles/LeadBundle/Event/LeadListFiltersChoicesEvent.php
+
+        # MCP tools answer with free-form JSON that depends on the arguments
+        -
+            identifier: symplify.requireArrayShapeReturn
+            path: app/bundles/McpBundle/Tools/*
 
         # switch statements kept as-is, typed incrementally later
         -

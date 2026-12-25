@@ -1,0 +1,15 @@
+{# A button that posts one operation. Dangerous ones have to be held down (see Assets/js/mcp.js). #}
+<form method="post" action="{{ path('mautic_mcp_action', {operation: operation}) }}"{% if danger|default(false) %} data-submit-on-hold{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    {% if id is defined %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+    {% if danger|default(false) %}
+        {% include '@MauticCore/Components/hold-to-confirm.html.twig' with {label: label, size: 'sm', icon: icon|default('ri-delete-bin-line')} only %}
+    {% else %}
+        {% include '@MauticCore/Helper/button.html.twig' with {buttons: [{
+            label: label,
+            variant: variant|default('tertiary'),
+            size: size|default('sm'),
+            attributes: {type: 'submit'},
+        }]} only %}
+    {% endif %}
+</form>

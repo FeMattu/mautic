@@ -1,0 +1,36 @@
+{% extends '@MauticUser/Security/base.html.twig' %}
+{% block pageTitle %}{{ 'mautic.mcp.authorize.title'|trans({'%client%': client}) }}{% endblock %}
+{% block content %}
+<div class="p-16">
+    <h1 class="type-heading-03 mb-16">{{ 'mautic.mcp.authorize.title'|trans({'%client%': client}) }}</h1>
+    <p class="type-body-01">{{ 'mautic.mcp.authorize.intro'|trans({'%user%': user, '%email%': email}) }}</p>
+    <form method="post">
+        {% for group, scopes in groups %}
+            {% set items = [] %}
+            {% for scope in scopes %}
+                {% set items = items|merge([{
+                    value: scope.id,
+                    label: scope.description,
+                    checked: not scope.optIn,
+                    disabled: scope.required,
+                }]) %}
+            {% endfor %}
+            {% include '@MauticCore/Components/checkbox.html.twig' with {
+                name: 'scopes[]',
+                legend: group,
+                items: items,
+                wrapperClass: 'mb-16',
+            } only %}
+        {% endfor %}
+        <p class="type-helper-text-01 text-secondary">{{ 'mautic.mcp.authorize.return'|trans({'%host%': host}) }}</p>
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="txn" value="{{ txn }}">
+        <div class="d-flex flex-row gap-12">
+            {% include '@MauticCore/Helper/button.html.twig' with {buttons: [
+                {label: 'mautic.mcp.authorize.allow', variant: 'primary', attributes: {type: 'submit', name: 'decision', value: 'approve'}},
+                {label: 'mautic.mcp.authorize.deny', variant: 'secondary', attributes: {type: 'submit', name: 'decision', value: 'deny'}},
+            ]} only %}
+        </div>
+    </form>
+</div>
+{% endblock %}

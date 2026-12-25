@@ -1,0 +1,152 @@
+{% extends app.request.isXmlHttpRequest ? '@MauticCore/Default/raw_output.html.twig' : '@MauticCore/Default/content.html.twig' %}
+{% block headerTitle %}{{ 'mautic.mcp.menu.index'|trans }}{% endblock %}
+{% block mauticContent %}mcp{% endblock %}
+
+{% block content %}
+{% macro snippet(label, value) %}
+    <div class="mb-16">
+        <div class="form-label type-label-01">{{ label|trans }}</div>
+        {% include '@MauticCore/Components/code-snippet.html.twig' with {variant: 'single', innerText: value} only %}
+    </div>
+{% endmacro %}
+
+<div class="p-16">
+    {% if reveal %}
+        <div class="alert alert-warning" role="status">
+            <p class="type-body-01">{{ 'mautic.mcp.manage.reveal'|trans }}</p>
+            {% if reveal.token is defined %}{{ _self.snippet('mautic.mcp.manage.token', reveal.token) }}{% endif %}
+            {% if reveal.clientId is defined %}{{ _self.snippet('mautic.mcp.manage.client_id', reveal.clientId) }}{% endif %}
+            {% if reveal.secret is defined %}{{ _self.snippet('mautic.mcp.manage.client_secret', reveal.secret) }}{% endif %}
+        </div>
+    {% endif %}
+
+    {% set connection %}
+        {% if enabled %}
+            {{ _self.snippet('mautic.mcp.manage.endpoint', endpoint) }}
+            <p class="type-body-01">{{ 'mautic.mcp.manage.howto'|trans }}</p>
+            {% if not isPublic %}
+                <div class="alert alert-info">{{ 'mautic.mcp.manage.not_public'|trans({'%url%': issuer}) }}</div>
+            {% endif %}
+            {% if isAdmin %}
+                <div class="d-flex flex-row gap-12">
+                    {% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'disable', label: 'mautic.mcp.manage.disable'} %}
+                    {% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'rotate-keys', label: 'mautic.mcp.manage.rotate_keys', danger: true, icon: 'ri-refresh-line'} %}
+                </div>
+                <p class="form-text">{{ 'mautic.mcp.manage.rotate_keys.help'|trans }}</p>
+            {% endif %}
+        {% else %}
+            <p class="type-body-01">{{ 'mautic.mcp.manage.disabled'|trans }}</p>
+            {% if isAdmin %}
+                {% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'enable', label: 'mautic.mcp.manage.enable', variant: 'primary', size: 'md'} %}
+            {% endif %}
+        {% endif %}
+    {% endset %}
+    {% include '@MauticCore/Components/content-section.html.twig' with {heading: 'mautic.mcp.manage.connection', childContainer: connection} only %}
+
+    {% if enabled %}
+        {% set rows = [] %}
+        {% for token in connected %}
+            {% set action %}{% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'app-disconnect', id: token.id, label: 'mautic.mcp.manage.disconnect', danger: true} %}{% endset %}
+            {% set rows = rows|merge([{id: loop.index, cells: {
+                name: token.client.name,
+                user: token.user.name,
+                scopes: token.scopes|join(', '),
+                used: token.client.lastUsed ? dateToFull(token.client.lastUsed) : '',
+            }, actionsHtml: action}]) %}
+        {% endfor %}
+        {% set apps %}
+            {% if rows is empty %}
+                <p class="type-body-01 text-secondary">{{ 'mautic.mcp.manage.apps.empty'|trans }}</p>
+            {% else %}
+                {% include '@MauticCore/Components/data-table.html.twig' with {id: 'mcp-apps', label: 'mautic.mcp.manage.apps', columns: [
+                    {key: 'name', label: 'mautic.core.name'},
+                    {key: 'user', label: 'mautic.mcp.manage.user'},
+                    {key: 'scopes', label: 'mautic.mcp.manage.scopes'},
+                    {key: 'used', label: 'mautic.mcp.manage.last_used'},
+                ], rows: rows} only %}
+            {% endif %}
+        {% endset %}
+        {% include '@MauticCore/Components/content-section.html.twig' with {heading: 'mautic.mcp.manage.apps', childContainer: apps} only %}
+
+        {% set rows = [] %}
+        {% for token in personal %}
+            {% set action %}{% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'token-revoke', id: token.id, label: 'mautic.mcp.manage.revoke', danger: true} %}{% endset %}
+            {% set rows = rows|merge([{id: loop.index, cells: {
+                name: token.name,
+                scopes: token.scopes|join(', '),
+                expires: dateToDate(token.expiresAt),
+                used: token.lastUsed ? dateToFull(token.lastUsed) ~ ' (' ~ token.lastIp ~ ')' : '',
+            }, actionsHtml: action}]) %}
+        {% endfor %}
+        {% set tokensContent %}
+            <p class="type-body-01">{{ 'mautic.mcp.manage.tokens.help'|trans }}</p>
+            {% if rows is not empty %}
+                {% include '@MauticCore/Components/data-table.html.twig' with {id: 'mcp-tokens', label: 'mautic.mcp.manage.tokens', columns: [
+                    {key: 'name', label: 'mautic.core.name'},
+                    {key: 'scopes', label: 'mautic.mcp.manage.scopes'},
+                    {key: 'expires', label: 'mautic.mcp.manage.expires'},
+                    {key: 'used', label: 'mautic.mcp.manage.last_used'},
+                ], rows: rows} only %}
+            {% endif %}
+            <form method="post" action="{{ path('mautic_mcp_action', {operation: 'token-create'}) }}" class="mt-16" autocomplete="off">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                {% include '@MauticCore/Components/text-input.html.twig' with {id: 'mcp-token-name', name: 'name', labelText: 'mautic.mcp.manage.tokens.name', required: true, wrapperClass: 'mb-16', attributes: {maxlength: 191}} only %}
+                <div class="mb-16">
+                    <label class="form-label type-label-01" for="mcp-token-days">{{ 'mautic.mcp.manage.lifetime'|trans }}</label>
+                    <select class="form-control not-chosen" id="mcp-token-days" name="days">
+                        {% for days in lifetimes %}<option value="{{ days }}">{{ 'mautic.mcp.manage.days'|trans({'%days%': days}) }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% include '@MauticMcp/Manage/_scopes.html.twig' with {scopes: scopes, prefix: 'mcp-token'} only %}
+                {% include '@MauticCore/Helper/button.html.twig' with {buttons: [{label: 'mautic.mcp.manage.tokens.create', variant: 'secondary', attributes: {type: 'submit'}}]} only %}
+            </form>
+        {% endset %}
+        {% include '@MauticCore/Components/content-section.html.twig' with {heading: 'mautic.mcp.manage.tokens', childContainer: tokensContent} only %}
+
+        {% if isAdmin %}
+            {% set rows = [] %}
+            {% for client in clients %}
+                {% set action %}
+                    <div class="d-flex flex-row gap-12">
+                    {% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'client-secret', id: client.id, label: 'mautic.mcp.manage.clients.renew'} %}
+                    {% include '@MauticMcp/Manage/_action.html.twig' with {operation: 'client-delete', id: client.id, label: 'mautic.core.form.delete', danger: true} %}
+                    </div>
+                {% endset %}
+                {% set rows = rows|merge([{id: client.id, cells: {
+                    name: client.name,
+                    clientId: client.publicId,
+                    mode: client.serviceUser ? 'mautic.mcp.manage.clients.acts_as'|trans({'%user%': client.serviceUser.name}) : client.redirectUris|join(', '),
+                    used: client.lastUsed ? dateToFull(client.lastUsed) : '',
+                }, actionsHtml: action}]) %}
+            {% endfor %}
+            {% set clientsContent %}
+                <p class="type-body-01">{{ 'mautic.mcp.manage.clients.help'|trans }}</p>
+                {% if rows is not empty %}
+                    {% include '@MauticCore/Components/data-table.html.twig' with {id: 'mcp-clients', label: 'mautic.mcp.manage.clients', columns: [
+                        {key: 'name', label: 'mautic.core.name'},
+                        {key: 'clientId', label: 'mautic.mcp.manage.client_id'},
+                        {key: 'mode', label: 'mautic.mcp.manage.clients.mode'},
+                        {key: 'used', label: 'mautic.mcp.manage.last_used'},
+                    ], rows: rows} only %}
+                {% endif %}
+                <form method="post" action="{{ path('mautic_mcp_action', {operation: 'client-create'}) }}" class="mt-16" autocomplete="off">
+                    <input type="hidden" name="_token" value="{{ csrf }}">
+                    {% include '@MauticCore/Components/text-input.html.twig' with {id: 'mcp-client-name', name: 'name', labelText: 'mautic.mcp.manage.clients.name', required: true, wrapperClass: 'mb-16', attributes: {maxlength: 191}} only %}
+                    {% include '@MauticCore/Components/form-control.html.twig' with {id: 'mcp-client-uris', name: 'redirect_uris', type: 'textarea', label: 'mautic.mcp.manage.clients.redirect_uris', helpText: 'mautic.mcp.manage.clients.redirect_uris.help', wrapperClass: 'mb-16'} only %}
+                    <div class="mb-16">
+                        <label class="form-label type-label-01" for="mcp-client-user">{{ 'mautic.mcp.manage.clients.service_user'|trans }}</label>
+                        <select class="form-control not-chosen" id="mcp-client-user" name="service_user" aria-describedby="mcp-client-user-help">
+                            <option value="0">{{ 'mautic.mcp.manage.clients.service_user.none'|trans }}</option>
+                            {% for user in users %}<option value="{{ user.id }}">{{ user.name }} ({{ user.username }})</option>{% endfor %}
+                        </select>
+                        <div class="form-text" id="mcp-client-user-help">{{ 'mautic.mcp.manage.clients.service_user.help'|trans }}</div>
+                    </div>
+                    {% include '@MauticMcp/Manage/_scopes.html.twig' with {scopes: scopes, prefix: 'mcp-client'} only %}
+                    {% include '@MauticCore/Helper/button.html.twig' with {buttons: [{label: 'mautic.mcp.manage.clients.create', variant: 'secondary', attributes: {type: 'submit'}}]} only %}
+                </form>
+            {% endset %}
+            {% include '@MauticCore/Components/content-section.html.twig' with {heading: 'mautic.mcp.manage.clients', childContainer: clientsContent} only %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

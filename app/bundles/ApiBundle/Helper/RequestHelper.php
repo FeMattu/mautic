@@ -17,6 +17,12 @@ final class RequestHelper
     {
         $requestUrl = $request->getRequestUri();
 
+        // The OAuth 2.1 server used by MCP clients is not part of the Mautic API: it has its own
+        // authentication and its error responses must keep the format required by the RFCs.
+        if (self::isMcpAuthorizationRequest($request)) {
+            return false;
+        }
+
         // Check if /oauth or /api
         $isApiRequest = (str_contains($requestUrl, '/oauth') || str_contains($requestUrl, '/api'));
 
@@ -25,5 +31,11 @@ final class RequestHelper
         }
 
         return $isApiRequest;
+    }
+
+    private static function isMcpAuthorizationRequest(Request $request): bool
+    {
+        // The path info is what the router matches, so an API path can never be disguised as one of these.
+        return 1 === preg_match('#^(/s)?/oauth2/|^/\.well-known/oauth-#', $request->getPathInfo());
     }
 }
