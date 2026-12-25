@@ -1,0 +1,11 @@
+{% set items = [] %}
+{% for scope in scopes %}
+    {% set items = items|merge([{
+        id: prefix ~ '-' ~ scope.name|replace({':': '-'}),
+        value: scope.name,
+        label: scope.description,
+        checked: scope.default,
+        disabled: scope.default,
+    }]) %}
+{% endfor %}
+{% include '@MauticCore/Components/checkbox.html.twig' with {name: 'scopes[]', legend: 'mautic.mcp.manage.scopes', items: items, wrapperClass: 'mb-16'} only %}

@@ -156,7 +156,10 @@ final class ContactTracker
         return $this->contactTrackingService->getTrackedIdentifier();
     }
 
-    public function setUseSystemContact(bool $useSystemContact): void
+    /**
+     * @param bool|null $useSystemContact null restores the automatic detection
+     */
+    public function setUseSystemContact(?bool $useSystemContact): void
     {
         $this->useSystemContact = $useSystemContact;
     }

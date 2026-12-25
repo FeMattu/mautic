@@ -1,0 +1,41 @@
+{% extends '@MauticMeta/Shared/layout.html.twig' %}
+{% block mauticContent %}meta{% endblock %}
+{% block headerTitle %}{{ 'mautic.meta.ui.identities_and_contacts_8b891f'|trans }}{% endblock %}
+{% block metaBody %}
+<div class="meta-head"><div><h2>{{ 'mautic.meta.ui.identities_and_contacts_8b891f'|trans }}</h2><p>{{ 'mautic.meta.ui.channel_profiles_and_their_crm_links_ca79f1'|trans }}</p></div></div>
+<div class="panel panel-default ma-md"><div class="panel-body">
+    <p>{{ 'mautic.meta.ui.link_profiles_to_mautic_contacts_and_track_consent_by_channel_afea7d'|trans }}</p>
+    <form method="get" action="{{ path('mautic_meta_identities') }}" class="meta-filters">
+        <div class="col-md-4"><label>{{ 'mautic.meta.ui.search_a62405'|trans }}</label><input type="search" name="search" value="{{ identityFilters.search }}" class="form-control" placeholder="{{ 'mautic.meta.ui.name_email_phone_meta_id_or_asset_b15ccd'|trans|e('html_attr') }}"></div>
+        <div class="col-md-2"><label>{{ 'mautic.meta.ui.channel_61f21e'|trans }}</label><select name="channel" class="form-control"><option value="">{{ 'mautic.meta.ui.all_a4114a'|trans }}</option><option value="whatsapp"{% if identityFilters.channel == 'whatsapp' %} selected{% endif %}>WhatsApp</option><option value="facebook"{% if identityFilters.channel == 'facebook' %} selected{% endif %}>Facebook</option><option value="instagram"{% if identityFilters.channel == 'instagram' %} selected{% endif %}>Instagram</option></select></div>
+        <div class="col-md-2"><label>{{ 'mautic.meta.ui.asset_8263fd'|trans }}</label><select name="asset" class="form-control"><option value="">{{ 'mautic.meta.ui.all_a4114a'|trans }}</option>{% for asset in allAssets %}<option value="{{ asset.id }}"{% if identityFilters.asset == asset.id %} selected{% endif %}>{{ asset.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><label>{{ 'mautic.meta.ui.consent_c29f64'|trans }}</label><select name="consent" class="form-control"><option value="">{{ 'mautic.meta.ui.all_a4114a'|trans }}</option><option value="opted_in"{% if identityFilters.consent == 'opted_in' %} selected{% endif %}>{{ 'mautic.meta.ui.consent_recorded_14b700'|trans }}</option><option value="opted_out"{% if identityFilters.consent == 'opted_out' %} selected{% endif %}>{{ 'mautic.meta.ui.opted_out_ecbc77'|trans }}</option><option value="unknown"{% if identityFilters.consent == 'unknown' %} selected{% endif %}>{{ 'mautic.meta.ui.not_provided_0cd27e'|trans }}</option></select></div>
+        <div><label>{{ 'mautic.meta.ui.link_ccc6cf'|trans }}<select class="form-control" name="linked"><option value="">{{ 'mautic.meta.ui.all_a4114a'|trans }}</option><option value="yes" {{ app.request.query.get('linked') == 'yes' ? 'selected' : '' }}>{{ 'mautic.meta.ui.linked_dfab36'|trans }}</option><option value="no" {{ app.request.query.get('linked') == 'no' ? 'selected' : '' }}>{{ 'mautic.meta.ui.not_linked_0ce391'|trans }}</option></select></label></div><div><label>{{ 'mautic.meta.ui.per_page_9620ad'|trans }}<select class="form-control" name="limit">{% for size in [25,50,100] %}<option {{ identityLimit == size ? 'selected' : '' }}>{{ size }}</option>{% endfor %}</select></label></div><div><label>&nbsp;</label><div><button class="btn btn-primary" type="submit"><i class="ri-search-line"></i> {{ 'mautic.meta.ui.filter_d878f8'|trans }}</button> <a class="btn btn-default" href="{{ path('mautic_meta_identities') }}">{{ 'mautic.meta.ui.clear_765fbe'|trans }}</a></div></div>
+    </form>
+    {{ include('@MauticMeta/Shared/filter_state.html.twig') }}
+    <form id="meta-identities-remove-batch" method="post" action="{{ path('mautic_meta_identity_remove_batch') }}" onsubmit="return confirm({{ ('mautic.meta.ui.remove_the_selected_identities_consent_history_will_be_preserved_67253c'|trans)|json_encode|e('html_attr') }});"><input type="hidden" name="_token" value="{{ csrf_token('meta_identity_remove_batch') }}"><button class="btn btn-danger btn-sm mb-sm" type="submit"><i class="ri-delete-bin-line"></i> {{ 'mautic.meta.ui.remove_selected_b6ae7e'|trans }}</button></form>
+    <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.meta-identity-check').forEach((item) => item.checked = this.checked)"></th><th>{{ 'mautic.meta.ui.account_channel_cb5d6d'|trans }}</th><th>{{ 'mautic.meta.ui.social_profile_a82f3a'|trans }}</th><th>{{ 'mautic.meta.ui.mautic_contact_90ee6e'|trans }}</th><th>{{ 'mautic.meta.ui.consent_c29f64'|trans }}</th><th>{{ 'mautic.meta.ui.last_activity_c83c08'|trans }}</th><th></th></tr></thead>
+        <tbody>
+        {% for identity in identities %}
+            {% set formId = 'meta-identity-' ~ identity.id %}
+            <tr>
+                <td><input class="meta-identity-check" form="meta-identities-remove-batch" type="checkbox" name="ids[]" value="{{ identity.id }}"></td>
+                <td><form id="{{ formId }}" method="post" action="{{ path('mautic_meta_identity_update', {identityId: identity.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('meta_identity_' ~ identity.id) }}"></form>{{ identity.asset.name }}<div class="meta-cell-secondary">{{ include('@MauticMeta/Shared/channel.html.twig', {channel:identity.asset.type.value}) }}</div></td>
+                <td>{{ identity.username ?: identity.externalId }}</td>
+                <td><select form="{{ formId }}" class="form-control chosen" name="contact_id" data-chosen-lookup="lead:contactList" data-model="filter" data-chosen-placeholder="{{ 'mautic.meta.ui.type_to_search_for_a_contact_88d0b8'|trans|e('html_attr') }}" data-allow-clear="true">
+                    <option value=""></option>
+                    {% if identity.contact %}<option value="{{ identity.contact.id }}" selected>{{ identity.contact.primaryIdentifier == 'mautic.lead.lead.anonymous' ? ('mautic.meta.ui.unnamed_contact_666b99'|trans) : identity.contact.primaryIdentifier }} (#{{ identity.contact.id }})</option>{% endif %}
+                </select></td>
+                <td><select form="{{ formId }}" class="form-control" name="consent_status">
+                    {% for value, label in {'unknown': ('mautic.meta.ui.not_provided_0cd27e'|trans), 'opted_in': ('mautic.meta.ui.consent_recorded_14b700'|trans), 'opted_out': ('mautic.meta.ui.opted_out_ecbc77'|trans)} %}<option value="{{ value }}"{% if identity.consentStatus.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select></td>
+                <td>{{ identity.lastInteractionAt ? identity.lastInteractionAt|date('mautic.meta.ui.date_time_format'|trans) : '—' }}</td>
+                <td><button form="{{ formId }}" class="btn btn-primary btn-sm" type="submit">{{ 'mautic.meta.ui.save_93bf2d'|trans }}</button> <form class="d-inline" method="post" action="{{ path('mautic_meta_identity_remove', {identityId: identity.id}) }}" onsubmit="return confirm({{ ('mautic.meta.ui.remove_this_meta_identity_consent_history_will_be_preserved_06d45f'|trans)|json_encode|e('html_attr') }});"><input type="hidden" name="_token" value="{{ csrf_token('meta_identity_remove_' ~ identity.id) }}"><button class="btn btn-danger btn-sm" type="submit" title="{{ 'mautic.meta.ui.remove_4bd4ea'|trans|e('html_attr') }}"><i class="ri-delete-bin-line"></i></button></form></td>
+            </tr>
+        {% else %}<tr><td colspan="7">{{ 'mautic.meta.identities.empty'|trans }}</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+{{ include('@MauticMeta/Shared/pagination.html.twig') }}
+</div></div>
+{% endblock %}

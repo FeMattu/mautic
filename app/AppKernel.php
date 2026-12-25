@@ -133,6 +133,7 @@ class AppKernel extends Kernel
             new Mautic\IntegrationsBundle\IntegrationsBundle(),
             new Mautic\LeadBundle\MauticLeadBundle(),
             new Mautic\MarketplaceBundle\MarketplaceBundle(),
+            new Mautic\McpBundle\MauticMcpBundle(),
             new Mautic\MessengerBundle\MauticMessengerBundle(),
             new Mautic\NotificationBundle\MauticNotificationBundle(),
             new Mautic\PageBundle\MauticPageBundle(),

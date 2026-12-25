@@ -85,6 +85,12 @@ $firewalls = [
         'http_basic'         => true,
         'entry_point'        => 'fos_oauth_server.security.entry_point',
     ],
+    // Stateless: a request signed in with an MCP token must never open a session for /s/.
+    'mcp' => [
+        'pattern'   => '^/mcp$',
+        'lazy'      => true,
+        'stateless' => true,
+    ],
     'main' => [
         'pattern'       => '^/(s/|elfinder|efconnect)',
         'provider'      => 'user_provider',
